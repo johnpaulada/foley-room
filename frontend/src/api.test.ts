@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { listClips, generate, deleteClip } from "./api";
+import { listClips, generate, deleteClip, getHealth } from "./api";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -32,6 +32,14 @@ describe("api", () => {
     const [url, opts] = (fetch as any).mock.calls[0];
     expect(url).toBe("/api/generate");
     expect(opts.method).toBe("POST");
+    expect(opts.headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(opts.body)).toEqual({
+      prompt: "rain",
+      duration: 7,
+      steps: 8,
+      cfg_scale: 1,
+      num_variations: 1,
+    });
   });
 
   it("generate throws with server detail on error", async () => {
@@ -52,5 +60,15 @@ describe("api", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
     await deleteClip("abc");
     expect(fetch).toHaveBeenCalledWith("/api/clips/abc", { method: "DELETE" });
+  });
+
+  it("getHealth fetches /api/health", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ model_ready: true }) })
+    );
+    const health = await getHealth();
+    expect(health).toEqual({ model_ready: true });
+    expect(fetch).toHaveBeenCalledWith("/api/health");
   });
 });
