@@ -2,7 +2,6 @@ import foley.inference as inf
 
 
 def test_model_not_ready_initially():
-    inf.reset()
     assert inf.model_ready() is False
 
 
@@ -36,7 +35,6 @@ class FakeModel:
 
 
 def test_load_model_is_singleton(monkeypatch):
-    inf.reset()
     fake = FakeModel()
     monkeypatch.setattr(inf, "_load_pretrained", lambda: fake)
     assert inf.load_model() is fake
@@ -45,7 +43,6 @@ def test_load_model_is_singleton(monkeypatch):
 
 
 def test_generate_sfx_calls_model_and_writes(tmp_path, monkeypatch):
-    inf.reset()
     fake = FakeModel()
     monkeypatch.setattr(inf, "_load_pretrained", lambda: fake)
     saved = {}
@@ -61,6 +58,8 @@ def test_generate_sfx_calls_model_and_writes(tmp_path, monkeypatch):
     assert result == out
     assert fake.calls[0]["prompt"] == "cat meow"
     assert fake.calls[0]["duration"] == 4.0
+    assert fake.calls[0]["steps"] == 8
+    assert fake.calls[0]["cfg_scale"] == 1.0
     assert saved["audio"] == "FAKE_AUDIO"
     assert saved["sr"] == 44100
     assert saved["path"] == out
