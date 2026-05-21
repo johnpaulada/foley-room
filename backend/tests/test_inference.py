@@ -24,7 +24,7 @@ def test_select_device_falls_back_to_cpu(monkeypatch):
 
 
 class FakeModel:
-    sample_rate = 44100
+    model_config = {"sample_rate": 44100}
 
     def __init__(self):
         self.calls = []
@@ -49,7 +49,6 @@ def test_generate_sfx_calls_model_and_writes(tmp_path, monkeypatch):
     monkeypatch.setattr(
         inf, "_save_wav", lambda audio, sr, path: saved.update(audio=audio, sr=sr, path=path)
     )
-    monkeypatch.setattr(inf, "_seed_everything", lambda seed: None)
 
     out = tmp_path / "clip.wav"
     result = inf.generate_sfx(
@@ -60,6 +59,7 @@ def test_generate_sfx_calls_model_and_writes(tmp_path, monkeypatch):
     assert fake.calls[0]["duration"] == 4.0
     assert fake.calls[0]["steps"] == 8
     assert fake.calls[0]["cfg_scale"] == 1.0
+    assert fake.calls[0]["seed"] == 11
     assert saved["audio"] == "FAKE_AUDIO"
     assert saved["sr"] == 44100
     assert saved["path"] == out

@@ -31,12 +31,16 @@ def reset() -> None:
 
 
 def _load_pretrained():
-    """Load the gated model. Authentication uses the HF_TOKEN environment
-    variable, which huggingface_hub reads automatically for gated downloads.
-    Isolated so tests can monkeypatch it."""
+    """Load the gated model on the best available device. Authentication uses
+    the HF_TOKEN environment variable, which huggingface_hub reads automatically
+    for gated downloads. Isolated so tests can monkeypatch it."""
     from stable_audio_3 import StableAudioModel
 
-    return StableAudioModel.from_pretrained("small-sfx")
+    device = select_device()
+    # fp16 is fine on mps/cuda but unsupported on CPU.
+    return StableAudioModel.from_pretrained(
+        "small-sfx", device=device, model_half=device != "cpu"
+    )
 
 
 def load_model():
@@ -46,15 +50,19 @@ def load_model():
     return _model
 
 
-def _seed_everything(seed: int) -> None:
-    torch = _import_torch()
-    torch.manual_seed(seed)
+def _sample_rate(model) -> int:
+    """Stable Audio 3 exposes the output sample rate via model_config."""
+    return int(model.model_config["sample_rate"])
 
 
 def _save_wav(audio, sample_rate: int, path: Path) -> None:
     import torchaudio
 
-    torchaudio.save(str(path), audio, sample_rate)
+    tensor = audio
+    if tensor.dim() == 3:  # [batch, channels, samples] -> [channels, samples]
+        tensor = tensor[0]
+    tensor = tensor.to("cpu").float().clamp(-1, 1)
+    torchaudio.save(str(path), tensor, sample_rate)
 
 
 def generate_sfx(
@@ -66,12 +74,12 @@ def generate_sfx(
     out_path: Path,
 ) -> Path:
     model = load_model()
-    _seed_everything(seed)
     audio = model.generate(
         prompt=prompt,
         duration=duration,
         steps=steps,
         cfg_scale=cfg_scale,
+        seed=seed,
     )
-    _save_wav(audio, model.sample_rate, out_path)
+    _save_wav(audio, _sample_rate(model), out_path)
     return out_path
