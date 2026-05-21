@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { generate as apiGenerate } from "../api";
 import { applyModifiers, decodeClipPeaks } from "./waveform";
 import type { ModState, Take, LogEntry } from "./types";
@@ -18,7 +18,9 @@ export function useGenerationFlow(initialPrompt: string, initialDuration: number
   const [history, setHistory] = useState<LogEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const statusRef = useRef(status);
-  statusRef.current = status;
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
 
   const generate = useCallback(async () => {
     if (statusRef.current === "generating") return;

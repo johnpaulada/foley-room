@@ -73,8 +73,9 @@ export function Workbench() {
     return () => cancelAnimationFrame(raf);
   }, [playing, sceneDur]);
 
-  // Reset region when active take changes
+  // Deliberate reset-on-key: clear any selected region when the active take changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRegion(null);
   }, [flow.activeId]);
 

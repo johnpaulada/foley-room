@@ -24,6 +24,9 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
   // clipId only: peaks are patched in post-generation, producing a NEW Take
   // with the SAME clip.id — we must not reload/restart audio when that lands.
   useEffect(() => {
+    // Deliberate reset-on-key: load the new clip's source and rewind the
+    // playhead display whenever the active clip changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPlayhead(0);
     const audio = audioRef.current;
     if (!audio || !audioUrl) return;

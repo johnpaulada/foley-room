@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { LogEntry } from "../types";
 
 const LOG_GLYPHS = ["※", "✻", "✶", "✱", "◈", "✿", "✦"];
@@ -8,8 +9,16 @@ interface LogbookProps {
 }
 
 export function Logbook({ entries, onRecall }: LogbookProps) {
+  // "x ago" labels are relative to the current time, but reading the clock
+  // during render is impure. Sample it on mount and tick once a minute so the
+  // labels stay roughly fresh without a per-render side effect.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(id);
+  }, []);
   const fmt = (ts: number) => {
-    const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    const mins = Math.max(0, Math.round((now - ts) / 60000));
     if (mins < 1) return "just now";
     if (mins < 60) return `${mins}m ago`;
     if (mins < 60 * 24) return `${Math.round(mins / 60)}h ago`;

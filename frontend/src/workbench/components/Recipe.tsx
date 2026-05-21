@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { Dial } from "./Dial";
 import type { ModState, Take } from "../types";
 
@@ -15,7 +16,7 @@ export interface RecipeFlow {
   variantCount: number;
   setVariantCount: (v: number) => void;
   mods: ModState;
-  setMods: (fn: (x: ModState) => ModState) => void;
+  setMods: Dispatch<SetStateAction<ModState>>;
   status: "ready" | "generating";
   active: Take | null;
   generate: () => void;
