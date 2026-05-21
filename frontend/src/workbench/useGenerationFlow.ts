@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { generate as apiGenerate } from "../api";
 import { applyModifiers, decodeClipPeaks } from "./waveform";
 import type { ModState, Take, LogEntry } from "./types";
@@ -17,9 +17,11 @@ export function useGenerationFlow(initialPrompt: string, initialDuration: number
   const [activeId, setActiveId] = useState<string | null>(null);
   const [history, setHistory] = useState<LogEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
 
   const generate = useCallback(async () => {
-    if (status === "generating") return;
+    if (statusRef.current === "generating") return;
     setStatus("generating");
     setError(null);
     try {
@@ -34,6 +36,7 @@ export function useGenerationFlow(initialPrompt: string, initialDuration: number
       setTakes(fresh);
       setActiveId(fresh[0]?.clip.id ?? null);
       setHistory((h) => [{ prompt, duration, n: variantCount, ts: Date.now() }, ...h].slice(0, 12));
+      // Safe across rapid re-generations: clip IDs are backend-generated UUIDs, so a stale decode for a discarded batch matches nothing in cur.
       fresh.forEach((t) => {
         decodeClipPeaks(t.clip.id, t.clip.audio_url)
           .then((peaks) => setTakes((cur) => cur.map((x) => (x.clip.id === t.clip.id ? { ...x, peaks } : x))))
@@ -44,7 +47,7 @@ export function useGenerationFlow(initialPrompt: string, initialDuration: number
     } finally {
       setStatus("ready");
     }
-  }, [prompt, duration, variantCount, mods, status]);
+  }, [prompt, duration, variantCount, mods]);
 
   const active = takes.find((t) => t.clip.id === activeId) ?? takes[0] ?? null;
 

@@ -4,6 +4,11 @@ import { useGenerationFlow } from "./useGenerationFlow";
 import * as api from "../api";
 import type { Clip } from "../types";
 
+vi.mock("./waveform", async (orig) => ({
+  ...(await orig<typeof import("./waveform")>()),
+  decodeClipPeaks: vi.fn().mockResolvedValue([0.1, 0.2, 0.3]),
+}));
+
 function clip(id: string, seed: number): Clip {
   return { id, prompt: "x", duration: 4, steps: 8, cfg_scale: 1, seed,
            created_at: Date.now(), audio_url: `/api/clips/${id}/audio` };
@@ -45,6 +50,13 @@ describe("useGenerationFlow", () => {
     const { result } = renderHook(() => useGenerationFlow("rain", 5, 1));
     await act(async () => { await result.current.generate(); });
     expect(result.current.history[0]).toMatchObject({ prompt: "rain", duration: 5, n: 1 });
+  });
+
+  it("decodes peaks into the takes in the background", async () => {
+    vi.spyOn(api, "generate").mockResolvedValue([clip("a", 1)]);
+    const { result } = renderHook(() => useGenerationFlow("rain", 5, 1));
+    await act(async () => { await result.current.generate(); });
+    await waitFor(() => expect(result.current.takes[0].peaks).toEqual([0.1, 0.2, 0.3]));
   });
 
   it("surfaces errors and resets status", async () => {
