@@ -20,6 +20,18 @@ describe("PromptForm", () => {
     expect(screen.getByRole("button", { name: /generating/i })).toBeDisabled();
   });
 
+  it("trims whitespace from the prompt", () => {
+    const onGenerate = vi.fn();
+    render(<PromptForm onGenerate={onGenerate} busy={false} />);
+    fireEvent.change(screen.getByLabelText(/prompt/i), {
+      target: { value: "  thunder  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /generate/i }));
+    expect(onGenerate).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: "thunder" })
+    );
+  });
+
   it("does not submit an empty prompt", () => {
     const onGenerate = vi.fn();
     render(<PromptForm onGenerate={onGenerate} busy={false} />);

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 import type { GenerateParams } from "../types";
 
 interface Props {
@@ -15,7 +14,7 @@ export function PromptForm({ onGenerate, busy }: Props) {
   const [cfgScale, setCfgScale] = useState(1);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  function submit(e: FormEvent) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!prompt.trim()) return;
     onGenerate({

@@ -30,8 +30,12 @@ export default function App() {
   }
 
   async function handleDelete(id: string) {
-    await deleteClip(id);
-    setClips((prev) => prev.filter((c) => c.id !== id));
+    try {
+      await deleteClip(id);
+      setClips((prev) => prev.filter((c) => c.id !== id));
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   return (
