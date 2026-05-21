@@ -14,20 +14,20 @@ export function PromptForm({ onGenerate, busy }: Props) {
   const [cfgScale, setCfgScale] = useState(1);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!prompt.trim()) return;
-    onGenerate({
-      prompt: prompt.trim(),
-      duration,
-      steps,
-      cfg_scale: cfgScale,
-      num_variations: numVariations,
-    });
-  }
-
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!prompt.trim()) return;
+        onGenerate({
+          prompt: prompt.trim(),
+          duration,
+          steps,
+          cfg_scale: cfgScale,
+          num_variations: numVariations,
+        });
+      }}
+    >
       <label htmlFor="prompt">Prompt</label>
       <textarea
         id="prompt"
