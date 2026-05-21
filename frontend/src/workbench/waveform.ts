@@ -36,3 +36,23 @@ export function peaksFromChannel(data: Float32Array, buckets: number): number[] 
   }
   return out;
 }
+
+const PEAK_BUCKETS = 240;
+const peakCache = new Map<string, number[]>();
+
+let ctx: AudioContext | null = null;
+function audioCtx(): AudioContext {
+  if (!ctx) ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  return ctx;
+}
+
+export async function decodeClipPeaks(id: string, url: string): Promise<number[]> {
+  const cached = peakCache.get(id);
+  if (cached) return cached;
+  const resp = await fetch(url);
+  const buf = await resp.arrayBuffer();
+  const audio = await audioCtx().decodeAudioData(buf);
+  const peaks = peaksFromChannel(audio.getChannelData(0), PEAK_BUCKETS);
+  peakCache.set(id, peaks);
+  return peaks;
+}
