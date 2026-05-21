@@ -16,3 +16,30 @@ def test_clip_roundtrips_to_dict():
     assert d["id"] == "abc"
     assert d["prompt"] == "rain on a tin roof"
     assert Clip.from_dict(d) == clip
+
+
+from foley.storage import Library
+
+
+def test_add_and_list(tmp_path):
+    lib = Library(tmp_path)
+    clip = lib.add(
+        prompt="thunderclap",
+        duration=5.0,
+        steps=8,
+        cfg_scale=1.0,
+        seed=7,
+    )
+    assert clip.id
+    assert clip.filename == f"{clip.id}.wav"
+    listed = lib.list()
+    assert len(listed) == 1
+    assert listed[0].prompt == "thunderclap"
+
+
+def test_list_newest_first(tmp_path):
+    lib = Library(tmp_path)
+    first = lib.add(prompt="a", duration=1.0, steps=8, cfg_scale=1.0, seed=1)
+    second = lib.add(prompt="b", duration=1.0, steps=8, cfg_scale=1.0, seed=2)
+    ids = [c.id for c in lib.list()]
+    assert ids == [second.id, first.id]
