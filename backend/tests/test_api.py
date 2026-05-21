@@ -26,3 +26,46 @@ def test_clip_out_from_clip(tmp_path):
     out = ClipOut.from_clip(clip)
     assert out.id == clip.id
     assert out.audio_url == f"/api/clips/{clip.id}/audio"
+
+
+from fastapi.testclient import TestClient
+
+
+def make_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("FOLEY_LIBRARY_DIR", str(tmp_path))
+    import importlib
+    import foley.main as main
+
+    importlib.reload(main)
+
+    def fake_generate(prompt, duration, steps, cfg_scale, seed, out_path):
+        out_path.write_bytes(b"RIFF0000WAVE")
+        return out_path
+
+    monkeypatch.setattr(main.inference, "generate_sfx", fake_generate)
+    monkeypatch.setattr(main.inference, "model_ready", lambda: True)
+    return TestClient(main.app), main
+
+
+def test_health_reports_model_state(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    assert resp.json()["model_ready"] is True
+
+
+def test_generate_creates_variations(tmp_path, monkeypatch):
+    client, main = make_client(tmp_path, monkeypatch)
+    resp = client.post("/api/generate", json={"prompt": "rain", "num_variations": 2})
+    assert resp.status_code == 200
+    clips = resp.json()
+    assert len(clips) == 2
+    assert clips[0]["prompt"] == "rain"
+    for c in clips:
+        assert main.library.path_for(f"{c['id']}.wav").exists()
+
+
+def test_generate_validation_error(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    resp = client.post("/api/generate", json={"prompt": ""})
+    assert resp.status_code == 422
