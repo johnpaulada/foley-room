@@ -69,3 +69,32 @@ def test_generate_validation_error(tmp_path, monkeypatch):
     client, _ = make_client(tmp_path, monkeypatch)
     resp = client.post("/api/generate", json={"prompt": ""})
     assert resp.status_code == 422
+
+
+def test_list_clips(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    client.post("/api/generate", json={"prompt": "rain"})
+    resp = client.get("/api/clips")
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+
+
+def test_get_audio(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    clip = client.post("/api/generate", json={"prompt": "rain"}).json()[0]
+    resp = client.get(f"/api/clips/{clip['id']}/audio")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "audio/wav"
+
+
+def test_get_audio_missing(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    assert client.get("/api/clips/nope/audio").status_code == 404
+
+
+def test_delete_clip(tmp_path, monkeypatch):
+    client, _ = make_client(tmp_path, monkeypatch)
+    clip = client.post("/api/generate", json={"prompt": "rain"}).json()[0]
+    assert client.delete(f"/api/clips/{clip['id']}").status_code == 204
+    assert client.get("/api/clips").json() == []
+    assert client.delete(f"/api/clips/{clip['id']}").status_code == 404
