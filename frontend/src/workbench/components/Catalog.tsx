@@ -35,8 +35,8 @@ export function Catalog({ search, setSearch, applyPreset, activePresetId }: Cata
                 <span>· {cat.category} ·</span>
                 <span>{items.length}</span>
               </div>
-              {items.map((it, i) => {
-                const key = `${cat.category}-${i}`;
+              {items.map((it) => {
+                const key = `${cat.category}:${it.text}`;
                 return (
                   <div
                     key={key}

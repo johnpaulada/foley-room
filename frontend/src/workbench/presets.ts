@@ -34,9 +34,9 @@ export const PROMPT_PRESETS: PresetCategory[] = [
     category: "Ambience",
     tag: "amb",
     items: [
-      { text: "rainforest dawn chorus, distant howler monkeys", dur: 12 },
+      { text: "rainforest dawn chorus, distant howler monkeys", dur: 11 },
       { text: "subway platform, faraway train approaching", dur: 10 },
-      { text: "cafe interior with light chatter and espresso machine", dur: 15 },
+      { text: "cafe interior with light chatter and espresso machine", dur: 11 },
       { text: "wind through dry corn stalks, intermittent gusts", dur: 9 },
     ],
   },

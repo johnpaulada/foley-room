@@ -31,13 +31,13 @@ export function Workbench() {
 
   const applyPreset = (item: { text: string; dur: number }, key: string) => {
     flow.setPrompt(item.text);
-    flow.setDuration(item.dur);
+    flow.setDuration(Math.min(11, item.dur));
     setActivePresetId(key);
   };
 
   const onRecall = (entry: LogEntry) => {
     flow.setPrompt(entry.prompt);
-    flow.setDuration(entry.duration);
+    flow.setDuration(Math.min(11, entry.duration));
   };
 
   const onAddToScene = (take: Take) => {
