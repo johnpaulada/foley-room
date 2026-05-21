@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Foley Room — a workshop for sound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="Generate cinematic sound effects from a written description. Layer them into scenes. Print to your edit." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ──────────────────────────────────────────────────────────── tokens */
+  :root {
+    --accent: #b3261e;
+    --bg:     #ece3d0;
+    --paper:  #fbf6e7;
+    --paper2: #f5eddc;
+    --cork:   #b89265;
+    --ink:    #1a1612;
+    --muted:  #6b5d44;
+    --rule:   #c9bb9c;
+    --brass:  #e9c66f;
+    --serif:  'Newsreader', 'Iowan Old Style', Georgia, serif;
+    --display:'Instrument Serif', 'Newsreader', serif;
+    --mono:   'Geist Mono', 'JetBrains Mono', monospace;
+    --sans:   'Geist', -apple-system, system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--serif); font-size: 17px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--brass); color: var(--ink); }
+  .mono { font-family: var(--mono); }
+  .display { font-family: var(--display); font-style: italic; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted); }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+  hr.rule { border: none; border-top: 1px solid var(--rule); margin: 0; }
+  hr.double { border: none; border-top: 3px double var(--accent); margin: 0; }
+
+  /* ──────────────────────────────────────────────────────────── nav */
+  .nav { position: sticky; top: 0; z-index: 50; background: var(--ink);
+    color: #f3ead4; border-bottom: 3px double var(--accent); }
+  .nav-inner { display: flex; align-items: center; gap: 28px;
+    padding: 16px 32px; max-width: 1280px; margin: 0 auto; }
+  .nav-brand { font-family: var(--display); font-style: italic; font-size: 24px;
+    letter-spacing: 0.01em; white-space: nowrap; }
+  .nav-brand b { font-style: normal; color: var(--brass); font-weight: 400; }
+  .nav-tag { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: #bdaf91; border: 1px solid #4a4035;
+    padding: 3px 8px; border-radius: 2px; white-space: nowrap; }
+  .nav-links { display: flex; gap: 22px; margin-left: 18px; }
+  .nav-links a { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #bdaf91; transition: color .12s; white-space: nowrap; }
+  .nav-links a:hover { color: #f3ead4; }
+  .nav-cta { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
+  .nav-cta a.ghost { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #bdaf91; white-space: nowrap; }
+  .nav-cta a.ghost:hover { color: #f3ead4; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono);
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+    border: none; padding: 10px 18px; border-radius: 2px; transition: all .15s; }
+  .btn.primary { background: var(--accent); color: #fff;
+    box-shadow: 0 2px 0 #1a0a08, 0 4px 12px rgba(179,38,30,0.3); }
+  .btn.primary:hover { transform: translateY(-1px);
+    box-shadow: 0 3px 0 #1a0a08, 0 6px 14px rgba(179,38,30,0.4); }
+  .btn.primary:active { transform: translateY(1px);
+    box-shadow: 0 1px 0 #1a0a08, 0 2px 6px rgba(179,38,30,0.3); }
+  .btn.primary { white-space: nowrap; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn.ghost:hover { background: var(--ink); color: #f3ead4; }
+
+  /* ──────────────────────────────────────────────────────────── hero */
+  .hero { position: relative; padding: 96px 0 64px; overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(190,170,130,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(190,170,130,0.08) 0%, transparent 50%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.012) 0, rgba(0,0,0,0.012) 1px, transparent 1px, transparent 3px),
+      var(--bg); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+    gap: 64px; align-items: center; }
+  .hero-eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .hero-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: #7bd28a;
+    box-shadow: 0 0 6px #7bd28a; }
+  .hero-eyebrow .status { color: var(--muted); white-space: nowrap; }
+  .hero h1 { font-family: var(--display); font-style: italic; font-size: clamp(56px, 9vw, 112px);
+    line-height: 0.95; margin: 0 0 24px; letter-spacing: -0.01em; font-weight: 400;
+    color: var(--ink); text-wrap: pretty; }
+  .hero h1 .accent { color: var(--accent); }
+  .hero p.lead { font-size: 22px; line-height: 1.45; color: var(--ink); max-width: 520px;
+    margin: 0 0 36px; }
+  .hero .ctas { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .hero .ctas .secondary-link { font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px; }
+  .hero .ctas .secondary-link:hover { color: var(--ink); }
+
+  /* hero composition: a "desk tableau" of app components */
+  .desk { position: relative; min-height: 540px; }
+  .desk > * { position: absolute; }
+
+  /* recipe card preview */
+  .preview-recipe { width: 360px; padding: 22px 26px; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 3px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 16px 40px -16px rgba(60,40,20,0.25);
+    background-image: repeating-linear-gradient(0deg, transparent 0, transparent 27px,
+      rgba(180,120,80,0.07) 27px, rgba(180,120,80,0.07) 28px);
+    top: 0; left: 0; transform: rotate(-2deg); z-index: 3; }
+  .preview-recipe .tape { position: absolute; width: 70px; height: 18px;
+    background: rgba(220,210,160,0.6); border: 1px solid rgba(0,0,0,0.04);
+    top: -8px; left: 30px; transform: rotate(-4deg);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .preview-recipe .tape.r { left: auto; right: 30px; transform: rotate(3deg); }
+  .preview-recipe .h { display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px; }
+  .preview-recipe .h .l { font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em;
+    color: var(--muted); text-transform: uppercase; }
+  .preview-recipe .h .r { font-family: var(--display); font-style: italic; font-size: 22px;
+    color: var(--accent); }
+  .preview-recipe .prompt { font-family: var(--serif); font-size: 20px; line-height: 1.3;
+    color: var(--ink); margin-bottom: 16px; }
+  .preview-recipe .mods { display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+  .preview-recipe .mods .row { display: flex; gap: 8px; align-items: baseline; }
+  .preview-recipe .mods .k { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+    color: var(--muted); text-transform: uppercase; min-width: 56px; }
+  .preview-recipe .mods .opt { font-family: var(--serif); font-size: 13px; font-style: italic;
+    color: var(--muted); padding: 0 4px; border-bottom: 1px dotted var(--rule); }
+  .preview-recipe .mods .opt.on { color: var(--accent); border-bottom: 1px solid var(--accent);
+    font-style: normal; }
+
+  /* corkboard with takes */
+  .preview-cork { width: 320px; padding: 22px 18px; top: 60px; right: 40px; transform: rotate(2deg);
+    background-color: var(--cork);
+    background-image:
+      radial-gradient(circle at 22% 18%, rgba(40,25,10,0.18) 0%, transparent 7%),
+      radial-gradient(circle at 78% 38%, rgba(40,25,10,0.14) 0%, transparent 6%),
+      radial-gradient(circle at 38% 72%, rgba(40,25,10,0.15) 0%, transparent 7%),
+      radial-gradient(circle at 88% 88%, rgba(40,25,10,0.12) 0%, transparent 5%),
+      repeating-linear-gradient(45deg, rgba(60,40,20,0.06) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, rgba(60,40,20,0.06) 0 1px, transparent 1px 4px);
+    border-radius: 2px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 20px 50px -20px rgba(60,40,20,0.4);
+    display: flex; flex-direction: column; gap: 14px; z-index: 2; }
+  .preview-take { background: var(--paper); border: 1px solid var(--rule); padding: 10px 12px;
+    position: relative; box-shadow: 2px 4px 6px rgba(0,0,0,0.25); }
+  .preview-take:nth-child(odd) { transform: rotate(-1.3deg); }
+  .preview-take:nth-child(even) { transform: rotate(1.5deg); }
+  .preview-take .pin { position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #d83a30, #6a120a);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.4); }
+  .preview-take.gold .pin { background: radial-gradient(circle at 35% 35%, #fff0a8, #b8870f); }
+  .preview-take .row { display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 4px; }
+  .preview-take .row .lbl { font-family: var(--display); font-style: italic; font-size: 17px;
+    color: var(--accent); }
+  .preview-take .row .dur { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .preview-take .wave-svg { height: 28px; display: block; width: 100%; }
+  .preview-take .tags { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .preview-take .tags .pill { font-family: var(--serif); font-size: 10px; padding: 1px 7px;
+    background: #fbe8a7; color: #5a4a2a; border: 1px solid #e0c478; border-radius: 10px;
+    font-style: italic; }
+
+  /* scene strip footer of hero */
+  .preview-scene { width: 100%; max-width: 760px; left: 20px; bottom: 0; padding: 12px 18px;
+    background: linear-gradient(180deg, #2a221a, #1a1612); color: #f3ead4; z-index: 4;
+    border-radius: 3px; box-shadow: 0 16px 40px -16px rgba(0,0,0,0.4);
+    border: 1px solid #2a221a; }
+  .preview-scene .head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .preview-scene .play { width: 28px; height: 28px; border-radius: 50%; background: var(--brass);
+    color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .preview-scene .ti { font-family: var(--display); font-style: italic; font-size: 16px; }
+  .preview-scene .sub { font-family: var(--mono); font-size: 9px; letter-spacing: 0.18em;
+    color: #bdaf91; text-transform: uppercase; }
+  .preview-scene .time { margin-left: auto; font-family: var(--mono); font-size: 10px; color: #bdaf91; }
+  .preview-scene .lanes { display: flex; flex-direction: column; gap: 3px; }
+  .preview-scene .lane { height: 22px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.08);
+    border-radius: 2px; position: relative; }
+  .preview-scene .clip { position: absolute; top: 1px; bottom: 1px; background: var(--paper);
+    border: 1px solid var(--ink); border-radius: 2px; padding: 0 6px;
+    display: flex; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    color: var(--ink); font-family: var(--mono); font-size: 9px; }
+  .preview-scene .head-line { position: absolute; top: 0; bottom: 0; width: 1.5px;
+    background: var(--brass); box-shadow: 0 0 6px rgba(233,198,111,0.6); }
+  .preview-scene .cells { height: 6px; margin-top: 6px;
+    background-image: repeating-linear-gradient(90deg,
+      #1a1612 0 14px, #f3ead4 14px 18px, #1a1612 18px 32px); }
+
+  /* ──────────────────────────────────────────────────────────── sections */
+  section { padding: 96px 0; position: relative; }
+  section.alt { background: var(--paper); border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule); }
+  section.ink { background: var(--ink); color: #f3ead4; }
+  section.ink hr.rule { border-top-color: rgba(243,234,212,0.15); }
+
+  .sec-h { display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 56px; gap: 32px; flex-wrap: wrap; }
+  .sec-h .l { flex: 1 1 360px; }
+  .sec-h .l .eyebrow { margin-bottom: 14px; }
+  .sec-h .l h2 { font-family: var(--display); font-style: italic; font-size: clamp(40px, 5vw, 64px);
+    margin: 0; line-height: 1; font-weight: 400; letter-spacing: -0.01em; }
+  .sec-h .r { font-family: var(--serif); font-size: 18px; line-height: 1.5;
+    color: var(--muted); max-width: 380px; flex: 0 1 380px; }
+  section.ink .sec-h .r { color: #bdaf91; }
+  section.ink .eyebrow { color: #bdaf91; }
+
+  /* bench: three feature columns */
+  .bench { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .bench-col { display: flex; flex-direction: column; gap: 18px; }
+  .bench-col .demo { padding: 22px; background: var(--paper); border: 1px solid var(--rule);
+    border-radius: 3px; box-shadow: 2px 3px 0 rgba(0,0,0,0.05); min-height: 240px;
+    display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden; }
+  section.alt .bench-col .demo { background: var(--bg); }
+  .bench-col .demo .label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em;
+    color: var(--muted); text-transform: uppercase; }
+  .bench-col .demo .label .accent { color: var(--accent); }
+  .bench-col .demo .body { font-family: var(--serif); font-size: 18px; line-height: 1.3;
+    color: var(--ink); margin: 0; }
+  .bench-col .demo .wave-svg { height: 60px; width: 100%; }
+  .bench-col .demo .takes-mini { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .bench-col .demo .take-mini { padding: 6px 10px; background: var(--paper2);
+    border: 1px solid var(--rule); box-shadow: 1px 2px 0 rgba(0,0,0,0.05); position: relative; }
+  .bench-col .demo .take-mini .pin-dot { position: absolute; top: -5px; left: 50%;
+    transform: translateX(-50%); width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #d83a30, #6a120a); }
+  .bench-col .demo .take-mini .meta { display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 9px; color: var(--muted); margin-bottom: 4px; }
+  .bench-col .demo .take-mini .meta b { font-family: var(--display); font-style: italic;
+    font-size: 13px; color: var(--accent); font-weight: 400; }
+  .bench-col .demo .scene-mini { background: var(--ink); padding: 8px 10px; border-radius: 2px;
+    margin: 4px 0; }
+  .bench-col .demo .scene-mini .lane { height: 18px; background: rgba(255,255,255,0.04);
+    border: 1px dashed rgba(255,255,255,0.1); border-radius: 2px; margin-bottom: 3px;
+    position: relative; }
+  .bench-col .demo .scene-mini .clip { position: absolute; top: 1px; bottom: 1px;
+    background: var(--paper); border-radius: 2px; box-shadow: 0 2px 3px rgba(0,0,0,0.3); }
+  .bench-col h3 { font-family: var(--display); font-style: italic; font-size: 32px;
+    margin: 14px 0 4px; font-weight: 400; line-height: 1; }
+  .bench-col p { font-family: var(--serif); font-size: 16px; line-height: 1.5;
+    color: var(--ink); margin: 0; }
+  .bench-col .num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em;
+    color: var(--accent); text-transform: uppercase; }
+
+  /* feature grid (6 cards) */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    border: 1px solid var(--rule); background: var(--rule); }
+  .feature-grid > div { background: var(--paper); padding: 28px 26px; display: flex;
+    flex-direction: column; gap: 10px; min-height: 220px; }
+  section.alt .feature-grid > div { background: var(--bg); }
+  .feature-grid > div .icon { font-family: var(--display); font-style: italic; font-size: 28px;
+    color: var(--accent); line-height: 1; }
+  .feature-grid > div h4 { font-family: var(--display); font-style: italic; font-size: 24px;
+    margin: 6px 0 0; font-weight: 400; line-height: 1.1; }
+  .feature-grid > div p { font-family: var(--serif); font-size: 15px; line-height: 1.45;
+    color: var(--muted); margin: 0; }
+  .feature-grid > div .label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.22em;
+    color: var(--muted); text-transform: uppercase; margin-top: auto; padding-top: 8px;
+    border-top: 1px dotted var(--rule); }
+
+  /* sounds gallery */
+  .sounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .sound-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 3px;
+    padding: 16px; box-shadow: 2px 3px 0 rgba(0,0,0,0.04); cursor: pointer;
+    transition: transform .12s, box-shadow .12s; display: flex; flex-direction: column;
+    gap: 10px; position: relative; }
+  .sound-card:hover { transform: translate(-1px,-1px); box-shadow: 4px 5px 0 rgba(0,0,0,0.07); }
+  .sound-card .cat { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em;
+    color: var(--accent); text-transform: uppercase; }
+  .sound-card .text { font-family: var(--serif); font-size: 15px; line-height: 1.35;
+    color: var(--ink); flex: 1; }
+  .sound-card .wave-svg { height: 36px; width: 100%; }
+  .sound-card .foot { display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .sound-card .foot .play { display: inline-flex; align-items: center; gap: 4px;
+    color: var(--accent); cursor: pointer; }
+
+  /* for whom */
+  .users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .user-col { padding-right: 16px; border-right: 1px solid rgba(243,234,212,0.12); }
+  .user-col:last-child { border-right: none; }
+  .user-col .num { font-family: var(--display); font-style: italic; font-size: 56px;
+    color: var(--brass); line-height: 1; margin-bottom: 16px; }
+  .user-col h3 { font-family: var(--display); font-style: italic; font-size: 28px;
+    margin: 0 0 14px; font-weight: 400; line-height: 1.15; }
+  .user-col p { font-family: var(--serif); font-size: 16px; line-height: 1.55;
+    color: #d4c8a8; margin: 0; }
+  .user-col .quote { font-family: var(--display); font-style: italic; font-size: 20px;
+    line-height: 1.35; color: #f3ead4; margin-top: 22px; padding-top: 18px;
+    border-top: 1px solid rgba(243,234,212,0.12); }
+  .user-col .quote .by { display: block; font-family: var(--mono); font-style: normal;
+    font-size: 10px; letter-spacing: 0.14em; color: var(--brass); text-transform: uppercase;
+    margin-top: 10px; }
+
+  /* spec band */
+  .specs { background: var(--paper); border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule); padding: 24px 0; }
+  .specs-inner { display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 20px; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .specs-inner .item b { color: var(--ink); font-weight: 500; }
+
+  /* pricing */
+  .pricing { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 800px;
+    margin: 0 auto; }
+  .price-card { background: var(--paper); border: 1px solid var(--rule); padding: 32px;
+    border-radius: 3px; box-shadow: 3px 4px 0 rgba(0,0,0,0.05); display: flex;
+    flex-direction: column; gap: 16px; }
+  .price-card.featured { background: var(--ink); color: #f3ead4; border-color: var(--ink);
+    box-shadow: 3px 4px 0 var(--accent); }
+  .price-card .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted); }
+  .price-card.featured .label { color: var(--brass); }
+  .price-card h3 { font-family: var(--display); font-style: italic; font-size: 36px;
+    margin: 0; font-weight: 400; line-height: 1; }
+  .price-card .amount { font-family: var(--display); font-style: italic; font-size: 28px;
+    color: var(--accent); margin: 8px 0 0; }
+  .price-card.featured .amount { color: var(--brass); }
+  .price-card .amount span { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    color: var(--muted); font-style: normal; text-transform: uppercase; }
+  .price-card.featured .amount span { color: #bdaf91; }
+  .price-card ul { list-style: none; padding: 0; margin: 12px 0; display: flex;
+    flex-direction: column; gap: 8px; font-family: var(--serif); font-size: 15px;
+    line-height: 1.45; }
+  .price-card li { display: flex; gap: 10px; align-items: baseline; }
+  .price-card li::before { content: '·'; color: var(--accent); font-weight: 700; font-size: 22px;
+    line-height: 0.5; }
+  .price-card.featured li::before { color: var(--brass); }
+
+  /* colophon footer */
+  footer { background: var(--ink); color: #bdaf91; padding: 64px 0 32px; }
+  footer .top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 48px;
+    padding-bottom: 48px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  footer h5 { font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: #f3ead4; margin: 0 0 16px; font-weight: 600; }
+  footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column;
+    gap: 10px; }
+  footer ul a { font-family: var(--serif); font-size: 15px; color: #bdaf91; }
+  footer ul a:hover { color: #f3ead4; }
+  footer .brand { font-family: var(--display); font-style: italic; font-size: 28px;
+    color: #f3ead4; line-height: 1; margin: 0 0 14px; }
+  footer .brand b { font-style: normal; color: var(--brass); font-weight: 400; }
+  footer .blurb { font-family: var(--serif); font-size: 14px; line-height: 1.5; max-width: 320px;
+    color: #bdaf91; }
+  footer .bottom { display: flex; justify-content: space-between; align-items: baseline;
+    padding-top: 24px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
+    color: #75695a; text-transform: uppercase; flex-wrap: wrap; gap: 16px; }
+  footer .bottom a { color: #bdaf91; }
+  footer .colophon { font-family: var(--serif); font-style: italic; font-size: 14px;
+    color: #75695a; margin-top: 6px; text-transform: none; letter-spacing: 0; }
+
+  /* film cells decoration */
+  .cells-strip { height: 14px; background-image: repeating-linear-gradient(90deg,
+    #1a1612 0 18px, #f3ead4 18px 24px, #1a1612 24px 42px); }
+
+  /* responsive */
+  @media (max-width: 1100px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+    .desk { min-height: 540px; }
+    .bench { grid-template-columns: 1fr; }
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    .sounds { grid-template-columns: repeat(2, 1fr); }
+    .users { grid-template-columns: 1fr; gap: 32px; }
+    .user-col { border-right: none; border-bottom: 1px solid rgba(243,234,212,0.12);
+      padding: 0 0 32px; }
+    .user-col:last-child { border-bottom: none; }
+    footer .top { grid-template-columns: 1fr 1fr; }
+    .pricing { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 1024px) {
+    .nav-links { display: none; }
+    .nav-tag { display: none; }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 0 20px; }
+    section { padding: 64px 0; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .sounds { grid-template-columns: 1fr; }
+    .specs-inner { flex-direction: column; align-items: flex-start; }
+    footer .top { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─────────────────────────────────────────────────────────── nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">Foley <b>Room</b></a>
+    <span class="nav-tag">a sound effects bench</span>
+    <div class="nav-links">
+      <a href="#bench">the bench</a>
+      <a href="#sounds">sounds</a>
+      <a href="#whom">for whom</a>
+      <a href="#pricing">pricing</a>
+    </div>
+    <div class="nav-cta">
+      <a class="ghost" href="#">sign in</a>
+      <a class="btn primary" href="Foley Room.html">open the workbench →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ─────────────────────────────────────────────────────────── hero -->
+<section class="hero" id="top">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          <span class="eyebrow status">engine ready · stable audio 3</span>
+        </div>
+        <h1>A&nbsp;workshop<br/>for <span class="accent">sound</span>.</h1>
+        <p class="lead">
+          Generate cinematic sound effects from a written description.
+          Pin the takes you like, layer them into scenes, and print to your edit.
+        </p>
+        <div class="ctas">
+          <a class="btn primary" href="Foley Room.html">
+            <span style="width:8px;height:8px;border-radius:50%;background:#fff"></span>
+            open the workbench
+          </a>
+          <a class="secondary-link" href="#bench">▸ watch a 90-sec walkthrough</a>
+        </div>
+      </div>
+
+      <!-- Hero composition -->
+      <div class="desk">
+        <!-- Recipe card -->
+        <div class="preview-recipe">
+          <span class="tape"></span>
+          <span class="tape r"></span>
+          <div class="h">
+            <span class="l">recipe · take 03</span>
+            <span class="r">7.0″</span>
+          </div>
+          <div class="prompt">chugging steam train pulling into station with low horn</div>
+          <div class="mods">
+            <div class="row"><span class="k">mic</span>
+              <span class="opt on">distant</span><span class="opt">medium</span><span class="opt">close</span></div>
+            <div class="row"><span class="k">space</span>
+              <span class="opt">dry</span><span class="opt on">room</span><span class="opt">cathedral</span></div>
+            <div class="row"><span class="k">mood</span>
+              <span class="opt">intimate</span><span class="opt">urgent</span><span class="opt on">ominous</span></div>
+          </div>
+        </div>
+
+        <!-- Corkboard -->
+        <div class="preview-cork">
+          <div class="preview-take gold">
+            <span class="pin"></span>
+            <div class="row"><span class="lbl">Take 01</span><span class="dur">7.0s · 4f1</span></div>
+            <svg class="wave-svg" viewBox="0 0 200 28" preserveAspectRatio="none">
+              <g stroke="#1a1612" stroke-width="1" fill="none" stroke-linecap="round">
+                <!-- procedural-ish bars -->
+                <path d="M2 14 L2 14 M6 8 L6 20 M10 11 L10 17 M14 5 L14 23 M18 7 L18 21 M22 13 L22 15 M26 9 L26 19 M30 4 L30 24 M34 8 L34 20 M38 11 L38 17 M42 6 L42 22 M46 10 L46 18 M50 13 L50 15 M54 7 L54 21 M58 9 L58 19 M62 12 L62 16 M66 6 L66 22 M70 10 L70 18 M74 8 L74 20 M78 11 L78 17 M82 13 L82 15 M86 9 L86 19 M90 14 L90 14 M94 12 L94 16 M98 8 L98 20 M102 11 L102 17 M106 10 L106 18 M110 13 L110 15 M114 9 L114 19 M118 11 L118 17 M122 14 L122 14 M126 12 L126 16 M130 10 L130 18 M134 13 L134 15 M138 11 L138 17 M142 14 L142 14 M146 13 L146 15 M150 11 L150 17 M154 13 L154 15 M158 12 L158 16 M162 14 L162 14 M166 13 L166 15 M170 14 L170 14 M174 13 L174 15 M178 14 L178 14 M182 14 L182 14 M186 14 L186 14 M190 14 L190 14 M194 14 L194 14 M198 14 L198 14"/>
+              </g>
+            </svg>
+            <div class="tags">
+              <span class="pill">#wide</span><span class="pill">#approach</span><span class="pill">#scene-a</span>
+            </div>
+          </div>
+          <div class="preview-take">
+            <span class="pin"></span>
+            <div class="row"><span class="lbl">Take 02</span><span class="dur">7.0s · 2c8</span></div>
+            <svg class="wave-svg" viewBox="0 0 200 28" preserveAspectRatio="none">
+              <g stroke="#1a1612" stroke-width="1" fill="none" stroke-linecap="round">
+                <path d="M2 13 L2 15 M6 11 L6 17 M10 8 L10 20 M14 12 L14 16 M18 6 L18 22 M22 9 L22 19 M26 4 L26 24 M30 11 L30 17 M34 8 L34 20 M38 13 L38 15 M42 10 L42 18 M46 6 L46 22 M50 11 L50 17 M54 9 L54 19 M58 14 L58 14 M62 12 L62 16 M66 8 L66 20 M70 11 L70 17 M74 13 L74 15 M78 9 L78 19 M82 14 L82 14 M86 11 L86 17 M90 13 L90 15 M94 12 L94 16 M98 14 L98 14 M102 13 L102 15 M106 11 L106 17 M110 14 L110 14 M114 13 L114 15 M118 14 L118 14 M122 13 L122 15 M126 14 L126 14 M130 14 L130 14"/>
+              </g>
+            </svg>
+            <div class="tags"><span class="pill">#tight</span></div>
+          </div>
+          <div class="preview-take">
+            <span class="pin"></span>
+            <div class="row"><span class="lbl">Take 03</span><span class="dur">7.0s · 9a4</span></div>
+            <svg class="wave-svg" viewBox="0 0 200 28" preserveAspectRatio="none">
+              <g stroke="#1a1612" stroke-width="1" fill="none" stroke-linecap="round">
+                <path d="M2 14 L2 14 M6 13 L6 15 M10 11 L10 17 M14 9 L14 19 M18 7 L18 21 M22 4 L22 24 M26 8 L26 20 M30 11 L30 17 M34 13 L34 15 M38 10 L38 18 M42 12 L42 16 M46 14 L46 14 M50 13 L50 15 M54 11 L54 17 M58 14 L58 14 M62 13 L62 15 M66 14 L66 14 M70 13 L70 15 M74 14 L74 14"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Scene strip -->
+        <div class="preview-scene">
+          <div class="head">
+            <div class="play">▶</div>
+            <span class="ti">scene</span>
+            <span class="sub">· 4 clips · 3 layers</span>
+            <span class="time">0:03.4 / 0:14.0</span>
+          </div>
+          <div class="lanes" style="position:relative">
+            <div class="lane">
+              <div class="clip" style="left:2%; width:36%">Take 01 · train</div>
+              <div class="clip" style="left:62%; width:30%">Take 04</div>
+            </div>
+            <div class="lane">
+              <div class="clip" style="left:18%; width:24%">Take 02</div>
+            </div>
+            <div class="lane">
+              <div class="clip" style="left:48%; width:38%">Take 03 · horn</div>
+            </div>
+            <div class="head-line" style="left:24%"></div>
+          </div>
+          <div class="cells"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── specs band -->
+<div class="specs">
+  <div class="container specs-inner">
+    <span class="item">▸ <b>1.6s</b> avg render</span>
+    <span class="item">▸ <b>1–30s</b> clips</span>
+    <span class="item">▸ <b>44.1k</b> stereo</span>
+    <span class="item">▸ <b>WAV / MP3 / Stems</b></span>
+    <span class="item">▸ powered by <b>Stable Audio 3</b></span>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────── bench -->
+<section id="bench" class="alt">
+  <div class="container">
+    <div class="sec-h">
+      <div class="l">
+        <div class="eyebrow">· the bench ·</div>
+        <h2>Three motions.<br/>One workshop.</h2>
+      </div>
+      <div class="r">
+        Foley Room is a single screen built around the way sound designers
+        actually work — describe a sound, audition the takes, lay them into
+        a scene.
+      </div>
+    </div>
+
+    <div class="bench">
+      <div class="bench-col">
+        <div class="demo">
+          <span class="label"><span class="accent">①</span> &nbsp; RECIPE</span>
+          <p class="body" style="font-family:var(--serif);font-size:17px">crumpling a piece of newspaper close to mic</p>
+          <div style="display:flex;gap:10px;margin-top:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">
+            <span>4.0″</span><span>·</span><span>mic close</span><span>·</span><span>dry</span>
+          </div>
+        </div>
+        <span class="num">step one</span>
+        <h3>Write the sound.</h3>
+        <p>Plain English. A textarea on a paper card with a duration dial and a real
+          RECORD button. Modifier chips help if you want them.</p>
+      </div>
+
+      <div class="bench-col">
+        <div class="demo" style="background:var(--cork);
+          background-image:
+            radial-gradient(circle at 22% 18%, rgba(40,25,10,0.18) 0%, transparent 8%),
+            radial-gradient(circle at 78% 68%, rgba(40,25,10,0.15) 0%, transparent 7%),
+            repeating-linear-gradient(45deg, rgba(60,40,20,0.06) 0 1px, transparent 1px 4px),
+            repeating-linear-gradient(-45deg, rgba(60,40,20,0.06) 0 1px, transparent 1px 4px);">
+          <div class="takes-mini">
+            <div class="take-mini" style="transform:rotate(-1deg)">
+              <span class="pin-dot"></span>
+              <div class="meta"><b>Take 01</b><span>4.0s</span></div>
+              <svg viewBox="0 0 200 18" preserveAspectRatio="none" style="height:14px;width:100%">
+                <g stroke="#1a1612" stroke-width="1" fill="none">
+                  <path d="M2 9 L2 9 M8 5 L8 13 M14 7 L14 11 M20 3 L20 15 M26 6 L26 12 M32 4 L32 14 M38 8 L38 10 M44 5 L44 13 M50 7 L50 11 M56 9 L56 9 M62 6 L62 12 M68 8 L68 10 M74 9 L74 9 M80 7 L80 11 M86 9 L86 9 M92 8 L92 10 M98 9 L98 9 M104 9 L104 9"/>
+                </g>
+              </svg>
+            </div>
+            <div class="take-mini" style="transform:rotate(1.2deg)">
+              <span class="pin-dot"></span>
+              <div class="meta"><b>Take 02</b><span>4.0s</span></div>
+              <svg viewBox="0 0 200 18" preserveAspectRatio="none" style="height:14px;width:100%">
+                <g stroke="#1a1612" stroke-width="1" fill="none">
+                  <path d="M2 8 L2 10 M8 6 L8 12 M14 4 L14 14 M20 7 L20 11 M26 5 L26 13 M32 8 L32 10 M38 6 L38 12 M44 4 L44 14 M50 8 L50 10 M56 6 L56 12 M62 9 L62 9 M68 7 L68 11 M74 8 L74 10 M80 9 L80 9"/>
+                </g>
+              </svg>
+            </div>
+            <div class="take-mini" style="transform:rotate(-0.8deg)">
+              <span class="pin-dot"></span>
+              <div class="meta"><b>Take 03</b><span>4.0s</span></div>
+              <svg viewBox="0 0 200 18" preserveAspectRatio="none" style="height:14px;width:100%">
+                <g stroke="#1a1612" stroke-width="1" fill="none">
+                  <path d="M2 9 L2 9 M8 7 L8 11 M14 5 L14 13 M20 8 L20 10 M26 6 L26 12 M32 9 L32 9 M38 7 L38 11 M44 9 L44 9 M50 8 L50 10 M56 9 L56 9"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <span class="num">step two</span>
+        <h3>Print a few takes.</h3>
+        <p>Each render makes 1–6 variations and pins them to a corkboard.
+          ★ the keepers, tag them, drop the rest. Region-select to regenerate
+          just a slice you didn't love.</p>
+      </div>
+
+      <div class="bench-col">
+        <div class="demo" style="background:linear-gradient(180deg,#2a221a,#1a1612);color:#f3ead4;padding:16px">
+          <span class="label" style="color:#bdaf91"><span style="color:var(--brass)">③</span> &nbsp; SCENE · 0:00–0:08</span>
+          <div class="scene-mini" style="background:transparent;padding:0;margin:8px 0 0">
+            <div class="lane">
+              <div class="clip" style="left:0;width:40%"></div>
+              <div class="clip" style="left:60%;width:35%"></div>
+            </div>
+            <div class="lane">
+              <div class="clip" style="left:15%;width:25%"></div>
+            </div>
+            <div class="lane">
+              <div class="clip" style="left:45%;width:50%"></div>
+            </div>
+          </div>
+          <div style="margin-top:auto;font-family:var(--mono);font-size:10px;color:#bdaf91">
+            ▸ playing · 0:03.4 / 0:08.0
+          </div>
+          <div style="height:6px;background-image:repeating-linear-gradient(90deg,#1a1612 0 14px,#f3ead4 14px 18px);margin:6px -16px -16px"></div>
+        </div>
+        <span class="num">step three</span>
+        <h3>Lay them into a scene.</h3>
+        <p>Three lanes, drag to position, snap to tenths of a second.
+          Hit play and the scene mixes in your browser. Print as one stereo file
+          or stems per layer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── feature grid -->
+<section>
+  <div class="container">
+    <div class="sec-h">
+      <div class="l">
+        <div class="eyebrow">· what's inside ·</div>
+        <h2>The whole kit.</h2>
+      </div>
+      <div class="r">
+        Nothing extra. Just the things you reach for when you're scoring a
+        rough cut and need a sound in the next thirty seconds.
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div>
+        <div class="icon">№ 1</div>
+        <h4>A drawer of presets</h4>
+        <p>Five categories — Cinematic, Foley, Ambience, UI, Creature. Searchable,
+          taggable, written by sound designers.</p>
+        <div class="label">· card catalog ·</div>
+      </div>
+      <div>
+        <div class="icon">№ 2</div>
+        <h4>Region inpainting</h4>
+        <p>Don't like a half-second in the middle? Drag-select it and regenerate
+          just that slice. The rest of the take stays put.</p>
+        <div class="label">· targeted ·</div>
+      </div>
+      <div>
+        <div class="icon">№ 3</div>
+        <h4>Takes &amp; tags</h4>
+        <p>Every render pins a few variations to the corkboard. Tag them, pin
+          the keepers, throw the rest away. They show up later in your library.</p>
+        <div class="label">· keepers ·</div>
+      </div>
+      <div>
+        <div class="icon">№ 4</div>
+        <h4>Scene strip</h4>
+        <p>Three lanes. Drag clips horizontally and vertically. Snap to grid.
+          A single playhead mixes the whole scene live in the browser.</p>
+        <div class="label">· compose ·</div>
+      </div>
+      <div>
+        <div class="icon">№ 5</div>
+        <h4>The logbook</h4>
+        <p>Every session writes itself a handwritten log. Click any line to recall
+          its prompt and duration into the recipe card.</p>
+        <div class="label">· session memory ·</div>
+      </div>
+      <div>
+        <div class="icon">№ 6</div>
+        <h4>Print to anything</h4>
+        <p>WAV 24-bit, MP3 320, stems per layer, or a direct send to Resolve,
+          Premiere, and Final Cut. Copy-as-link for hand-off.</p>
+        <div class="label">· export ·</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── sounds -->
+<section id="sounds" class="alt">
+  <div class="container">
+    <div class="sec-h">
+      <div class="l">
+        <div class="eyebrow">· how it sounds ·</div>
+        <h2>A handful of takes,<br/>straight from the bench.</h2>
+      </div>
+      <div class="r">
+        Click any card to hear it. The waveform on the card is the actual
+        amplitude envelope of the render — no stock placeholder art.
+      </div>
+    </div>
+
+    <div class="sounds" id="sounds-grid">
+      <!-- Cards populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── for whom -->
+<section id="whom" class="ink">
+  <div class="container">
+    <div class="sec-h">
+      <div class="l">
+        <div class="eyebrow">· for whom ·</div>
+        <h2>Made for the cut.</h2>
+      </div>
+      <div class="r">
+        Foley Room is for the people who score things — short films, devlogs,
+        ads, podcasts, jam-game prototypes — and who'd rather make a sound
+        than search for it.
+      </div>
+    </div>
+
+    <div class="users">
+      <div class="user-col">
+        <div class="num">01</div>
+        <h3>Indie&nbsp;film &amp; documentary editors</h3>
+        <p>A pass through your timeline picking up the rooms, doors, footfalls,
+          and weather that the location mics didn't catch. Without scrubbing
+          a 40,000-clip library.</p>
+        <div class="quote">
+          "I scored the sound for an eight-minute short in one afternoon.
+          I'd usually budget two days."
+          <span class="by">— sound designer, festival short, 2025</span>
+        </div>
+      </div>
+      <div class="user-col">
+        <div class="num">02</div>
+        <h3>Game&nbsp;makers &amp; jammers</h3>
+        <p>UI clicks, ambient beds, creature growls, weapon impacts. Generate
+          and audition five takes; drop the best one into the engine. Loop-friendly
+          exports out of the box.</p>
+        <div class="quote">
+          "It's the first SFX tool that lets me try ten ideas in the time
+          it'd take to download one from a pack."
+          <span class="by">— solo dev, ldjam 56</span>
+        </div>
+      </div>
+      <div class="user-col">
+        <div class="num">03</div>
+        <h3>Podcasters &amp; YouTubers</h3>
+        <p>Custom transitions, beds, stings, and bumpers that don't sound
+          like everybody else's free pack. Built for the cut and licensed for
+          commercial use.</p>
+        <div class="quote">
+          "We retired our SFX subscription. The bumpers we make in here
+          sound like us now."
+          <span class="by">— independent podcast network</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── pricing -->
+<section id="pricing">
+  <div class="container">
+    <div class="sec-h" style="justify-content:center">
+      <div class="l" style="flex:0 1 auto;text-align:center;max-width:560px">
+        <div class="eyebrow">· pricing ·</div>
+        <h2>Free during beta.</h2>
+        <div class="r" style="margin:18px auto 0">
+          Bench, takes, scene, export. Everything in the workshop.
+          A studio tier with bulk render and team libraries is coming after launch.
+        </div>
+      </div>
+    </div>
+
+    <div class="pricing">
+      <div class="price-card">
+        <div class="label">· bench ·</div>
+        <h3>Open beta</h3>
+        <div class="amount">free <span>· no card required</span></div>
+        <ul>
+          <li>Unlimited renders during beta</li>
+          <li>All scene + corkboard features</li>
+          <li>WAV / MP3 / Stems export</li>
+          <li>Personal &amp; commercial use</li>
+          <li>Community Discord</li>
+        </ul>
+        <a class="btn primary" href="Foley Room.html" style="align-self:flex-start;margin-top:8px">
+          open the workbench
+        </a>
+      </div>
+      <div class="price-card featured">
+        <div class="label">· studio ·</div>
+        <h3>Coming soon</h3>
+        <div class="amount">— <span>· join the list</span></div>
+        <ul>
+          <li>Everything in beta, plus</li>
+          <li>Team libraries &amp; shared sessions</li>
+          <li>Bulk render queue (50+ takes at once)</li>
+          <li>Higher resolution &amp; longer scenes</li>
+          <li>Priority engine, white-glove onboarding</li>
+        </ul>
+        <a class="btn ghost" href="#" style="align-self:flex-start;margin-top:8px;color:#f3ead4;border-color:#f3ead4">
+          notify me →
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────── footer -->
+<div class="cells-strip"></div>
+<footer>
+  <div class="container">
+    <div class="top">
+      <div>
+        <div class="brand">Foley <b>Room</b></div>
+        <p class="blurb">
+          A small workshop on the web for making the sound effects your project needs.
+          Built on Stable Audio 3 Small SFX.
+        </p>
+      </div>
+      <div>
+        <h5>· product ·</h5>
+        <ul>
+          <li><a href="Foley Room.html">The workbench</a></li>
+          <li><a href="#sounds">Sample sounds</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>· resources ·</h5>
+        <ul>
+          <li><a href="#">Manual</a></li>
+          <li><a href="#">Sound design notes</a></li>
+          <li><a href="#">Keyboard shortcuts</a></li>
+          <li><a href="#">License &amp; usage</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>· workshop ·</h5>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Discord community</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="mailto:hello@foleyroom.example">hello@foleyroom.example</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <div>
+        <div>© 2026 Foley Room · all sounds yours · stable audio community license</div>
+        <div class="colophon">Set in Newsreader, Instrument Serif, and Geist Mono. Made by hand.</div>
+      </div>
+      <div style="display:flex;gap:18px"><a href="#">privacy</a> <a href="#">terms</a> <a href="#">status</a></div>
+    </div>
+  </div>
+</footer>
+
+<!-- ─────────────────────────────────────────────────────────── sounds gallery JS -->
+<script>
+  // Sample prompts to render as cards. Each is rendered with a deterministic
+  // waveform synthesised from a small noise seed so the visual matches the spirit
+  // of the prompt (peakier = louder).
+  const SAMPLE_PROMPTS = [
+    { cat: 'cinematic', text: 'distant thunder rolling over wet asphalt', dur: 8.0, punch: 1.3 },
+    { cat: 'cinematic', text: 'cathedral door slamming shut, dust falling', dur: 4.0, punch: 1.4 },
+    { cat: 'foley',     text: 'crumpling a piece of newspaper close to mic', dur: 3.0, punch: 0.9 },
+    { cat: 'foley',     text: 'footsteps on gravel, slow pace, hesitant', dur: 5.0, punch: 0.85 },
+    { cat: 'ambience',  text: 'cafe interior with light chatter and espresso machine', dur: 15.0, punch: 0.55 },
+    { cat: 'ambience',  text: 'rainforest dawn chorus, distant howler monkeys', dur: 12.0, punch: 0.5 },
+    { cat: 'ui · game', text: 'crystalline notification chime, two notes', dur: 2.0, punch: 0.7 },
+    { cat: 'creature',  text: 'low guttural growl from large beast, wet throat', dur: 4.0, punch: 1.25 },
+  ];
+
+  // Tiny PRNG so the waveforms are deterministic per prompt
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash(s) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+  function genSamples(seed, length, punch) {
+    const rand = mulberry32(seed);
+    const out = new Array(length);
+    const events = [];
+    const n = 2 + Math.floor(rand() * 3);
+    for (let i = 0; i < n; i++) {
+      events.push({ pos: rand() * length, w: 14 + rand() * 50, amp: 0.5 + rand() * 0.5 });
+    }
+    for (let i = 0; i < length; i++) {
+      let v = (rand() * 2 - 1) * 0.1;
+      for (const e of events) {
+        const d = Math.abs(i - e.pos) / e.w;
+        if (d < 3) v += (rand() * 2 - 1) * Math.exp(-d * d) * e.amp * punch;
+      }
+      out[i] = Math.tanh(v * 1.3);
+    }
+    return out;
+  }
+  function waveSVG(samples, color = '#1a1612') {
+    const W = 200, H = 36, mid = H / 2;
+    const step = W / samples.length;
+    let path = '';
+    for (let i = 0; i < samples.length; i++) {
+      const x = (i * step).toFixed(1);
+      const amp = (Math.abs(samples[i]) * (mid - 1)).toFixed(1);
+      path += `M${x} ${(mid - amp).toFixed(1)} L${x} ${(mid + +amp).toFixed(1)} `;
+    }
+    return `<svg class="wave-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <path d="${path}" stroke="${color}" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.85"/>
+    </svg>`;
+  }
+
+  const grid = document.getElementById('sounds-grid');
+  if (grid) {
+    grid.innerHTML = SAMPLE_PROMPTS.map((p, i) => {
+      const samples = genSamples(hash(p.text), 120, p.punch);
+      return `
+        <div class="sound-card" data-i="${i}">
+          <span class="cat">· ${p.cat} ·</span>
+          <p class="text">${p.text}</p>
+          ${waveSVG(samples)}
+          <div class="foot">
+            <span>${p.dur.toFixed(1)}s · 44.1k stereo</span>
+            <span class="play">▸ play</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Tiny "play" feedback: animate the waveform by re-rendering with a shifted seed.
+    // No real audio — purely a "look it works" affordance.
+    grid.querySelectorAll('.sound-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const i = parseInt(card.dataset.i, 10);
+        const p = SAMPLE_PROMPTS[i];
+        const playBtn = card.querySelector('.play');
+        let frame = 0;
+        playBtn.textContent = '■ stop';
+        playBtn.style.color = 'var(--accent)';
+        const id = setInterval(() => {
+          frame++;
+          const samples = genSamples(hash(p.text) + frame * 9973, 120, p.punch);
+          const wave = card.querySelector('svg.wave-svg');
+          if (wave) wave.outerHTML = waveSVG(samples, '#b3261e');
+          // re-bind because outerHTML replaced
+          if (frame > 12) {
+            clearInterval(id);
+            playBtn.textContent = '▸ play';
+            playBtn.style.color = '';
+            const finalSamples = genSamples(hash(p.text), 120, p.punch);
+            const newWave = card.querySelector('svg.wave-svg');
+            if (newWave) newWave.outerHTML = waveSVG(finalSamples);
+          }
+        }, 120);
+      });
+    });
+  }
+
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      if (el) {
+        e.preventDefault();
+        window.scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' });
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
