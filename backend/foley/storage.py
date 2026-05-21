@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import itertools
 import json
 import time
 import uuid
@@ -20,14 +19,6 @@ class Library:
         self.root.mkdir(parents=True, exist_ok=True)
         self.index_path = self.root / "library.json"
         self._clips: list[Clip] = self._load()
-        # Monotonic insertion counter used as a stable tiebreak when two clips
-        # share an identical `created_at` (time.time() can return equal values
-        # for rapid successive adds). Seeded past the number of loaded clips so
-        # ordering stays consistent across reloads.
-        self._seq = itertools.count(len(self._clips))
-        self._order: dict[str, int] = {
-            clip.id: i for i, clip in enumerate(self._clips)
-        }
 
     def _load(self) -> list[Clip]:
         if not self.index_path.exists():
@@ -63,16 +54,11 @@ class Library:
             filename=f"{clip_id}.wav",
         )
         self._clips.append(clip)
-        self._order[clip.id] = next(self._seq)
         self._save()
         return clip
 
     def list(self) -> list[Clip]:
-        return sorted(
-            self._clips,
-            key=lambda c: (c.created_at, self._order.get(c.id, 0)),
-            reverse=True,
-        )
+        return list(reversed(self._clips))
 
     def get(self, clip_id: str) -> Clip | None:
         for clip in self._clips:
