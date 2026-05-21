@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 
+from pydantic import BaseModel, Field
+
 
 @dataclass
 class Clip:
@@ -29,9 +31,6 @@ class Clip:
             created_at=d["created_at"],
             filename=d["filename"],
         )
-
-
-from pydantic import BaseModel, Field
 
 
 class GenerateRequest(BaseModel):

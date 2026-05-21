@@ -98,3 +98,27 @@ def test_delete_clip(tmp_path, monkeypatch):
     assert client.delete(f"/api/clips/{clip['id']}").status_code == 204
     assert client.get("/api/clips").json() == []
     assert client.delete(f"/api/clips/{clip['id']}").status_code == 404
+
+
+def test_generate_import_error_returns_503_and_rolls_back(tmp_path, monkeypatch):
+    client, main = make_client(tmp_path, monkeypatch)
+
+    def boom(**kwargs):
+        raise ImportError("no stable_audio_3")
+
+    monkeypatch.setattr(main.inference, "generate_sfx", boom)
+    resp = client.post("/api/generate", json={"prompt": "rain"})
+    assert resp.status_code == 503
+    assert client.get("/api/clips").json() == []
+
+
+def test_generate_failure_returns_500_and_rolls_back(tmp_path, monkeypatch):
+    client, main = make_client(tmp_path, monkeypatch)
+
+    def boom(**kwargs):
+        raise RuntimeError("inference exploded")
+
+    monkeypatch.setattr(main.inference, "generate_sfx", boom)
+    resp = client.post("/api/generate", json={"prompt": "rain"})
+    assert resp.status_code == 500
+    assert client.get("/api/clips").json() == []
