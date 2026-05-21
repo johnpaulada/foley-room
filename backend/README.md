@@ -6,6 +6,9 @@ The model runs locally (it is not available on HuggingFace's serverless Inferenc
 API). It is a gated 0.6B-parameter PyTorch model that generates a clip in a few
 seconds on an Apple Silicon Mac.
 
+Dependencies are managed with [uv](https://docs.astral.sh/uv/). `uv` provisions
+the Python interpreter (3.12) and the virtualenv for you — no manual `venv` step.
+
 ## Setup
 
 1. **Accept the model license.** On
@@ -16,19 +19,22 @@ seconds on an Apple Silicon Mac.
    ```bash
    export HF_TOKEN=hf_xxx
    ```
-3. **Create the venv and install runtime deps:**
+3. **Install the app dependencies** (creates `.venv` with Python 3.12):
    ```bash
-   python3 -m venv .venv
-   . .venv/bin/activate
-   pip install -r requirements.txt
+   uv sync
    ```
-4. **Install the inference dependencies** (heavy; only needed to actually generate):
+4. **Install the inference stack** (heavy; only needed to actually generate audio).
+   `torch`/`torchaudio` come from PyPI; `stable-audio-3` is **not on PyPI**, so
+   install it per the model card's instructions (e.g. from its Git repository).
+   It is intentionally left out of `pyproject.toml` so the lockfile stays
+   resolvable. Install into the uv-managed environment:
    ```bash
-   pip install stable-audio-3 torch torchaudio
+   uv pip install torch torchaudio
+   uv pip install "<stable-audio-3 install target — see model card>"
    ```
 5. **Run the server:**
    ```bash
-   HF_TOKEN=$HF_TOKEN uvicorn foley.main:app --reload --port 8000
+   HF_TOKEN=$HF_TOKEN uv run uvicorn foley.main:app --reload --port 8000
    ```
 
 The model downloads on the first generate request and is cached afterward. Clips
@@ -48,8 +54,7 @@ and metadata are stored in `library/` (override the location with the
 ## Tests
 
 ```bash
-. .venv/bin/activate
-pytest
+uv run pytest
 ```
 
 The model is mocked in tests, so they run without the `HF_TOKEN`, `torch`, or

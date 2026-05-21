@@ -1,0 +1,26 @@
+[project]
+name = "foley-room-backend"
+version = "0.1.0"
+description = "FastAPI backend for Foley Room — prompt-to-SFX generation."
+# Capped below 3.13 so the heavy inference stack (torch/torchaudio) has wheels.
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "pydantic==2.10.4",
+    "huggingface-hub>=0.26",
+]
+
+# The gated inference stack (stable-audio-3 + torch + torchaudio) is NOT declared
+# here: stable-audio-3 is not on PyPI, so it can't be locked. Install it manually
+# at integration time — see README. Tests mock the model and don't need it.
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "httpx==0.28.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
