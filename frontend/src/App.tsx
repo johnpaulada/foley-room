@@ -39,11 +39,24 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1>Foley Room</h1>
-      {error && <SetupBanner message={error} onDismiss={() => setError(null)} />}
-      <PromptForm onGenerate={handleGenerate} busy={busy} />
-      <ClipLibrary clips={clips} onDelete={handleDelete} />
-    </main>
+    <div className="app">
+      <header className="app__header">
+        <h1 className="app__title">
+          <span className="app__dot" aria-hidden="true" />
+          <span className="app__title-mark">Foley Room</span>
+        </h1>
+        <p className="app__tagline">
+          Describe a sound and generate it. Shape the take, audition the result,
+          and build up a library of foley.
+        </p>
+      </header>
+      <main className="app__body">
+        {error && (
+          <SetupBanner message={error} onDismiss={() => setError(null)} />
+        )}
+        <PromptForm onGenerate={handleGenerate} busy={busy} />
+        <ClipLibrary clips={clips} onDelete={handleDelete} />
+      </main>
+    </div>
   );
 }

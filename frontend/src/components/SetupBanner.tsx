@@ -5,9 +5,11 @@ interface Props {
 
 export function SetupBanner({ message, onDismiss }: Props) {
   return (
-    <div role="alert">
-      <span>{message}</span>
-      <button onClick={onDismiss}>Dismiss</button>
+    <div className="banner" role="alert">
+      <span className="banner__message">{message}</span>
+      <button className="btn btn--ghost btn--sm" onClick={onDismiss}>
+        Dismiss
+      </button>
     </div>
   );
 }

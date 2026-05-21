@@ -16,6 +16,7 @@ export function PromptForm({ onGenerate, busy }: Props) {
 
   return (
     <form
+      className="console"
       onSubmit={(e) => {
         e.preventDefault();
         if (!prompt.trim()) return;
@@ -28,65 +29,98 @@ export function PromptForm({ onGenerate, busy }: Props) {
         });
       }}
     >
-      <label htmlFor="prompt">Prompt</label>
-      <textarea
-        id="prompt"
-        value={prompt}
-        onChange={(e) => setPrompt(e.target.value)}
-        placeholder="e.g. chugging train coming into station with horn"
-      />
+      <div className="console__prompt">
+        <label className="eyebrow" htmlFor="prompt">
+          Prompt
+        </label>
+        <textarea
+          id="prompt"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder="e.g. chugging train coming into station with horn"
+        />
+      </div>
 
-      <label htmlFor="duration">Duration: {duration}s</label>
-      <input
-        id="duration"
-        type="range"
-        min={1}
-        max={11}
-        step={0.5}
-        value={duration}
-        onChange={(e) => setDuration(Number(e.target.value))}
-      />
+      <div className="console__faders">
+        <div className="fader">
+          <label className="fader__label" htmlFor="duration">
+            <span>Duration</span>
+            <span className="fader__value">{duration}s</span>
+          </label>
+          <input
+            id="duration"
+            type="range"
+            min={1}
+            max={11}
+            step={0.5}
+            value={duration}
+            onChange={(e) => setDuration(Number(e.target.value))}
+          />
+        </div>
 
-      <label htmlFor="variations">Variations: {numVariations}</label>
-      <input
-        id="variations"
-        type="range"
-        min={1}
-        max={4}
-        value={numVariations}
-        onChange={(e) => setNumVariations(Number(e.target.value))}
-      />
+        <div className="fader">
+          <label className="fader__label" htmlFor="variations">
+            <span>Variations</span>
+            <span className="fader__value">{numVariations}</span>
+          </label>
+          <input
+            id="variations"
+            type="range"
+            min={1}
+            max={4}
+            value={numVariations}
+            onChange={(e) => setNumVariations(Number(e.target.value))}
+          />
+        </div>
+      </div>
 
-      <button type="button" onClick={() => setShowAdvanced((v) => !v)}>
+      <button
+        type="button"
+        className="console__advanced-toggle"
+        aria-expanded={showAdvanced}
+        onClick={() => setShowAdvanced((v) => !v)}
+      >
         {showAdvanced ? "Hide advanced" : "Advanced"}
       </button>
       {showAdvanced && (
-        <div>
-          <label htmlFor="steps">Steps: {steps}</label>
-          <input
-            id="steps"
-            type="range"
-            min={1}
-            max={100}
-            value={steps}
-            onChange={(e) => setSteps(Number(e.target.value))}
-          />
-          <label htmlFor="cfg">CFG scale: {cfgScale}</label>
-          <input
-            id="cfg"
-            type="range"
-            min={0}
-            max={15}
-            step={0.5}
-            value={cfgScale}
-            onChange={(e) => setCfgScale(Number(e.target.value))}
-          />
+        <div className="console__advanced">
+          <div className="fader">
+            <label className="fader__label" htmlFor="steps">
+              <span>Steps</span>
+              <span className="fader__value">{steps}</span>
+            </label>
+            <input
+              id="steps"
+              type="range"
+              min={1}
+              max={100}
+              value={steps}
+              onChange={(e) => setSteps(Number(e.target.value))}
+            />
+          </div>
+          <div className="fader">
+            <label className="fader__label" htmlFor="cfg">
+              <span>CFG scale</span>
+              <span className="fader__value">{cfgScale}</span>
+            </label>
+            <input
+              id="cfg"
+              type="range"
+              min={0}
+              max={15}
+              step={0.5}
+              value={cfgScale}
+              onChange={(e) => setCfgScale(Number(e.target.value))}
+            />
+          </div>
         </div>
       )}
 
-      <button type="submit" disabled={busy}>
-        {busy ? "Generating…" : "Generate"}
-      </button>
+      <div className="console__submit">
+        <button type="submit" className="btn btn--primary" disabled={busy}>
+          {busy ? "Generating…" : "Generate"}
+        </button>
+      </div>
     </form>
   );
 }
