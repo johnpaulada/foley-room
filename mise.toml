@@ -1,0 +1,24 @@
+# Foley Room dev tasks. Run `mise run dev` to start backend + frontend together.
+# The backend needs HF_TOKEN in the environment (export it, or drop it in a .env
+# that your shell loads) so the gated model can be downloaded.
+
+[tasks.backend]
+description = "Run the FastAPI backend on http://localhost:8000"
+dir = "backend"
+run = "uv run uvicorn foley.main:app --reload --port 8000"
+
+[tasks.frontend]
+description = "Run the Vite frontend dev server on http://localhost:5173"
+dir = "frontend"
+run = "npm run dev"
+
+[tasks.dev]
+description = "Run backend + frontend together (Ctrl-C stops both)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+trap 'kill 0' SIGINT SIGTERM EXIT
+(cd backend && uv run uvicorn foley.main:app --reload --port 8000) &
+(cd frontend && npm run dev) &
+wait
+"""
