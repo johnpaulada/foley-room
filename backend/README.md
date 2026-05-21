@@ -24,14 +24,22 @@ the Python interpreter (3.12) and the virtualenv for you — no manual `venv` st
    uv sync
    ```
 4. **Install the inference stack** (heavy; only needed to actually generate audio).
-   `torch`/`torchaudio` come from PyPI; `stable-audio-3` is **not on PyPI**, so
-   install it per the model card's instructions (e.g. from its Git repository).
-   It is intentionally left out of `pyproject.toml` so the lockfile stays
-   resolvable. Install into the uv-managed environment:
+   `stable-audio-3` is **not on PyPI** — it lives at
+   https://github.com/Stability-AI/stable-audio-3 — so it is intentionally left
+   out of `pyproject.toml` to keep the lockfile resolvable. On macOS / Apple
+   Silicon the **Small** models (this is `small-sfx`) run on CPU/CoreML and do
+   **not** need Flash Attention 2 or CUDA. Because the project's default Torch is
+   CUDA-built, install Torch first so you get the macOS wheels, then install the
+   library without letting it override Torch:
    ```bash
    uv pip install torch torchaudio
-   uv pip install "<stable-audio-3 install target — see model card>"
+   uv pip install --no-deps "git+https://github.com/Stability-AI/stable-audio-3"
    ```
+   > Note: `stable-audio-3`'s exact generation API (the `steps` / `cfg_scale` /
+   > `seed` parameter names and how it returns/saves audio) is confirmed against
+   > the installed package during integration; `foley/inference.py` is the single
+   > place that calls it. A `stable-audio` CLI that writes WAV directly is also
+   > available as a fallback.
 5. **Run the server:**
    ```bash
    HF_TOKEN=$HF_TOKEN uv run uvicorn foley.main:app --reload --port 8000

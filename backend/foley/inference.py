@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 _model = None  # loaded lazily on first generate
@@ -32,11 +31,12 @@ def reset() -> None:
 
 
 def _load_pretrained():
-    """Load the gated model. Isolated so tests can monkeypatch it."""
+    """Load the gated model. Authentication uses the HF_TOKEN environment
+    variable, which huggingface_hub reads automatically for gated downloads.
+    Isolated so tests can monkeypatch it."""
     from stable_audio_3 import StableAudioModel
 
-    token = os.environ.get("HF_TOKEN")
-    return StableAudioModel.from_pretrained("small-sfx", token=token)
+    return StableAudioModel.from_pretrained("small-sfx")
 
 
 def load_model():
