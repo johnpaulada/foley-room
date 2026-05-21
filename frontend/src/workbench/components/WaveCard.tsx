@@ -14,22 +14,27 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
   const bodyRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const dragRef = useRef<{ startF: number } | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   const [playhead, setPlayhead] = useState(0);
 
   const clipId = active?.clip.id;
+  const audioUrl = active?.clip.audio_url;
 
-  // Load source + reset playhead when the active clip changes.
+  // Load source + reset playhead when the active clip changes. Keyed on
+  // clipId only: peaks are patched in post-generation, producing a NEW Take
+  // with the SAME clip.id — we must not reload/restart audio when that lands.
   useEffect(() => {
     setPlayhead(0);
     const audio = audioRef.current;
-    if (!audio || !active) return;
-    audio.src = active.clip.audio_url;
-  }, [clipId, active]);
+    if (!audio || !audioUrl) return;
+    audio.src = audioUrl;
+  }, [clipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Drive the playhead from real audio playback.
+  // Drive the playhead from real audio playback. Only uses the stable audioRef
+  // + setPlayhead, so keying on clipId (with a null-guard) is correct.
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !active) return;
+    if (!audio || !clipId) return;
     const onTime = () => setPlayhead(audio.currentTime / (audio.duration || 1));
     const onEnded = () => setPlayhead(0);
     audio.addEventListener("timeupdate", onTime);
@@ -38,7 +43,10 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("ended", onEnded);
     };
-  }, [clipId, active]);
+  }, [clipId]);
+
+  // Tear down any in-progress drag listeners if we unmount mid-drag.
+  useEffect(() => () => dragCleanupRef.current?.(), []);
 
   const fracFromEvent = useCallback((clientX: number) => {
     const el = bodyRef.current;
@@ -60,9 +68,13 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
         const eF = Math.max(dragRef.current!.startF, f2);
         setRegion({ start: s, end: eF, active: false });
       };
-      const up = (ev: PointerEvent) => {
+      const teardown = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
+        dragCleanupRef.current = null;
+      };
+      const up = (ev: PointerEvent) => {
+        teardown();
         const startF = dragRef.current!.startF;
         const f2 = fracFromEvent(ev.clientX);
         if (Math.abs(f2 - startF) < 0.005) {
@@ -70,7 +82,9 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
           setRegion(null);
           const audio = audioRef.current;
           if (audio) {
-            audio.currentTime = f2 * (audio.duration || 0);
+            if (isFinite(audio.duration)) {
+              audio.currentTime = f2 * audio.duration;
+            }
             audio.play().catch(() => {});
           }
         } else {
@@ -79,6 +93,7 @@ export function WaveCard({ active, region, setRegion, duration }: WaveCardProps)
           setRegion({ start: s, end: eF, active: true });
         }
       };
+      dragCleanupRef.current = teardown;
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
     },

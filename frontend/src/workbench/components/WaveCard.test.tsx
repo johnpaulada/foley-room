@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { WaveCard } from "./WaveCard";
 import type { Take } from "../types";
 
@@ -19,6 +19,13 @@ describe("WaveCard", () => {
     render(<WaveCard active={active} region={{ start: 0.2, end: 0.6, active: true }} setRegion={vi.fn()} duration={4} />);
     expect(screen.getByText(/regenerate region/i)).toBeTruthy();
     expect(screen.getByTitle(/coming soon/i)).toBeTruthy();
+    expect((screen.getByTitle(/coming soon/i) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("clears the region when the dismiss × is clicked", () => {
+    const setRegion = vi.fn();
+    render(<WaveCard active={active} region={{ start: 0.2, end: 0.6, active: true }} setRegion={setRegion} duration={4} />);
+    fireEvent.click(screen.getByText("×"));
+    expect(setRegion).toHaveBeenCalledWith(null);
   });
   it("shows an empty hint when there is no active take", () => {
     render(<WaveCard active={null} region={null} setRegion={vi.fn()} duration={4} />);
