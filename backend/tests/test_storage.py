@@ -43,3 +43,27 @@ def test_list_newest_first(tmp_path):
     second = lib.add(prompt="b", duration=1.0, steps=8, cfg_scale=1.0, seed=2)
     ids = [c.id for c in lib.list()]
     assert ids == [second.id, first.id]
+
+
+def test_persists_across_reload(tmp_path):
+    lib = Library(tmp_path)
+    clip = lib.add(prompt="wind", duration=3.0, steps=8, cfg_scale=1.0, seed=9)
+    reopened = Library(tmp_path)
+    assert [c.id for c in reopened.list()] == [clip.id]
+
+
+def test_get_returns_clip_or_none(tmp_path):
+    lib = Library(tmp_path)
+    clip = lib.add(prompt="footsteps", duration=2.0, steps=8, cfg_scale=1.0, seed=3)
+    assert lib.get(clip.id).prompt == "footsteps"
+    assert lib.get("missing") is None
+
+
+def test_delete_removes_record_and_file(tmp_path):
+    lib = Library(tmp_path)
+    clip = lib.add(prompt="door slam", duration=2.0, steps=8, cfg_scale=1.0, seed=4)
+    lib.path_for(clip.filename).write_bytes(b"fake wav")
+    assert lib.delete(clip.id) is True
+    assert lib.get(clip.id) is None
+    assert not lib.path_for(clip.filename).exists()
+    assert lib.delete(clip.id) is False

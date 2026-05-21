@@ -73,3 +73,20 @@ class Library:
             key=lambda c: (c.created_at, self._order.get(c.id, 0)),
             reverse=True,
         )
+
+    def get(self, clip_id: str) -> Clip | None:
+        for clip in self._clips:
+            if clip.id == clip_id:
+                return clip
+        return None
+
+    def delete(self, clip_id: str) -> bool:
+        clip = self.get(clip_id)
+        if clip is None:
+            return False
+        self._clips.remove(clip)
+        self._save()
+        audio = self.path_for(clip.filename)
+        if audio.exists():
+            audio.unlink()
+        return True
